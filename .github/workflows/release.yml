@@ -59,6 +59,16 @@ jobs:
         run: |
           echo "$NOTARY_KEY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
 
+      # Seconds, and before any build work: a bad credential otherwise surfaces
+      # only after signing and packaging.
+      - name: Check the notarisation credentials
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          make notary-check \
+            NOTARY_ARGS="--key $RUNNER_TEMP/notary.p8 --key-id $NOTARY_KEY_ID --issuer $NOTARY_ISSUER_ID"
+
       - name: Build and pre-flight
         run: |
           make app

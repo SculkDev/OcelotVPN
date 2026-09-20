@@ -309,7 +309,39 @@ notary-setup:
 	@printf '    Team ID: %s\n\n' '$(TEAM_ID)'
 	@xcrun notarytool store-credentials '$(NOTARY_PROFILE)' --team-id '$(TEAM_ID)'
 
-notarize: preflight $(DMG)
+# Credentials are checked before anything is built: a 401 after a full build and
+# a disk image is several wasted minutes, and the message Apple returns does not
+# say which of the three values is wrong.
+notary-check:
+	@printf '\033[1m==> checking notarisation credentials\033[0m\n'
+	@case '$(NOTARY_ARGS)' in \
+	 *--issuer*) \
+		ISSUER=$$(printf '%s' '$(NOTARY_ARGS)' | sed -n 's/.*--issuer[ =]*\([^ ]*\).*/\1/p'); \
+		if printf '%s' "$$ISSUER" | grep -qE '^[A-Z0-9]{10}$$'; then \
+			printf '\033[31m    --issuer looks like a Team ID (%s).\033[0m\n' "$$ISSUER"; \
+			printf '    It must be the issuer UUID shown above the key list in\n'; \
+			printf '    App Store Connect > Users and Access > Integrations > Keys.\n'; \
+			exit 1; \
+		fi; \
+		if ! printf '%s' "$$ISSUER" | grep -qE '^[0-9a-fA-F-]{36}$$'; then \
+			printf '\033[33m    warning: --issuer is not a UUID: %s\033[0m\n' "$$ISSUER"; \
+		fi; \
+		;; \
+	 esac
+	@if xcrun notarytool history $(NOTARY_ARGS) --output-format json >/dev/null 2>&1; then \
+		printf '    credentials accepted\n'; \
+	 else \
+		printf '\033[31m    Apple rejected these credentials.\033[0m\n'; \
+		xcrun notarytool history $(NOTARY_ARGS) 2>&1 | sed 's/^/    /' | head -4; \
+		printf '\n    Most common causes, in order:\n'; \
+		printf '      1. The key is an *Individual* key. notarytool needs a Team key.\n'; \
+		printf '      2. --issuer is the Team ID rather than the issuer UUID.\n'; \
+		printf '      3. The key lacks the Developer role.\n'; \
+		printf '      4. The .p8 was re-downloaded; Apple only serves it once.\n'; \
+		exit 1; \
+	 fi
+
+notarize: notary-check preflight $(DMG)
 	@if [ '$(SIGN_ID)' = '-' ]; then \
 		printf 'error: notarisation needs a Developer ID; this build is ad-hoc\n'; \
 		exit 1; \

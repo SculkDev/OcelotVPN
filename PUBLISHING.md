@@ -45,6 +45,22 @@ without the submodule.
   | `NOTARY_KEY_ID` | The `XXXX` in `AuthKey_XXXX.p8` |
   | `NOTARY_ISSUER_ID` | The issuer UUID above the key list in App Store Connect |
 
+### If notarisation returns 401
+
+`make notary-check` validates the credentials in seconds, before anything is
+built, and the release workflow runs it first for the same reason. Apple's
+message — *"HTTP status code: 401. Unauthenticated"* — does not say which of the
+three values is wrong. In order of likelihood:
+
+1. **The key is an Individual key.** notarytool only accepts a **Team** key.
+   This is the single most common cause and the error looks identical.
+2. **`NOTARY_ISSUER_ID` holds the Team ID** (`9K5384VR7H`) instead of the issuer
+   UUID (`57246542-96fe-…`). They are different things, and plenty of
+   documentation conflates them. `make notary-check` rejects this outright.
+3. **The key lacks the Developer role.**
+4. **The `.p8` is not the one that matches the key ID** — Apple serves the file
+   once, so a re-created key means a new ID and a new issuer pairing.
+
 ### Getting the notarisation key
 
 App Store Connect → **Users and Access** → **Integrations** → **Keys** →
