@@ -59,7 +59,12 @@ jobs:
         run: |
           echo "$NOTARY_KEY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
 
-      - name: Build, notarise and stage the release
+      - name: Build and pre-flight
+        run: |
+          make app
+          Scripts/preflight.sh .build/Ocelot.app
+
+      - name: Notarise and stage the release
         env:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}

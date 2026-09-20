@@ -7,6 +7,8 @@
 #   make vpnc-script      download the routing script openconnect needs
 #   make install          copy Ocelot.app to /Applications
 #   make install-helper-dev   register the root helper without a Developer ID
+#   make preflight        check locally what the notary service would reject
+#   make notary-setup     store notarisation credentials in the keychain (once)
 #   make dmg              build a distributable disk image
 #   make notarize         submit the disk image to Apple and staple the ticket
 #   make release          app -> dmg -> notarize -> verify, in one go
@@ -90,7 +92,7 @@ endif
 
 .PHONY: all app swift test openconnect vpnc-script icon sign run install \
         install-helper-dev uninstall-helper-dev clean distclean identity \
-        dmg notarize release verify-release dist
+        dmg notarize release verify-release dist preflight notary-setup
 
 all: app
 
@@ -294,13 +296,34 @@ $(DMG): app
 
 dmg: $(DMG)
 
-notarize: $(DMG)
+# Seconds, and catches most of what the notary service rejects.
+preflight: app
+	@Scripts/preflight.sh $(APP)
+
+# Run once. notarytool asks for an App Store Connect key or an Apple ID with an
+# app-specific password, and stores it in the login keychain.
+notary-setup:
+	@printf '\033[1m==> storing notarisation credentials as "%s"\033[0m\n' '$(NOTARY_PROFILE)'
+	@printf '    Team ID: %s\n\n' '$(TEAM_ID)'
+	@xcrun notarytool store-credentials '$(NOTARY_PROFILE)' --team-id '$(TEAM_ID)'
+
+notarize: preflight $(DMG)
 	@if [ '$(SIGN_ID)' = '-' ]; then \
 		printf 'error: notarisation needs a Developer ID; this build is ad-hoc\n'; \
 		exit 1; \
 	fi
-	@printf '\033[1m==> submitting to Apple (this takes a few minutes)\033[0m\n'
-	@xcrun notarytool submit $(DMG) $(NOTARY_ARGS) --wait
+	@printf '\033[1m==> submitting to Apple (a few minutes)\033[0m\n'
+	@set -e; \
+	 RESULT=$$(xcrun notarytool submit $(DMG) $(NOTARY_ARGS) --wait --output-format json); \
+	 ID=$$(printf '%s' "$$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))'); \
+	 STATUS=$$(printf '%s' "$$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))'); \
+	 printf '    submission %s: %s\n' "$$ID" "$$STATUS"; \
+	 if [ "$$STATUS" != "Accepted" ]; then \
+		printf '\033[1m==> notary log\033[0m\n'; \
+		xcrun notarytool log "$$ID" $(NOTARY_ARGS) 2>&1 | sed 's/^/    /'; \
+		printf '\033[31mnot accepted; nothing was stapled\033[0m\n'; \
+		exit 1; \
+	 fi
 	@printf '\033[1m==> stapling\033[0m\n'
 	@xcrun stapler staple $(DMG)
 	@$(MAKE) --no-print-directory verify-release

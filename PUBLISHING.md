@@ -55,6 +55,31 @@ Team key — and Apple lets you download the `.p8` exactly once. An API key is
 used rather than an Apple ID and app-specific password because it is scoped to
 one purpose, can be revoked on its own, and does not unlock an Apple account.
 
+## Notarising locally first
+
+Worth doing before the first tag: a rejection found by CI costs a full build and
+several minutes of waiting, and the reason is not always obvious.
+
+```sh
+make notary-setup     # once; stores credentials in the login keychain
+make preflight        # seconds — catches most rejections before submitting
+make notarize         # builds the dmg, submits, staples, verifies
+```
+
+`make preflight` checks what the notary service checks and what it does not tell
+you clearly: a Developer ID signature rather than ad-hoc, the hardened runtime,
+a *secure* timestamp rather than a local clock reading, no debug entitlement, no
+disabled library validation, every nested binary signed, one team identifier
+throughout, and no Homebrew paths left in the helper.
+
+If a submission is not accepted, `make notarize` fetches and prints the notary
+log automatically and staples nothing. Apple's bare "Invalid" is otherwise close
+to useless, and the detail only lives in that log.
+
+`make notary-setup` accepts either an App Store Connect key or an Apple ID with
+an app-specific password — the latter is quicker for a first local run, and CI
+uses the key form through `NOTARY_ARGS`.
+
 ## Cutting a release
 
 ```sh
