@@ -1,0 +1,3 @@
+[submodule "vendor/openconnect"]
+	path = vendor/openconnect
+	url = https://gitlab.com/openconnect/openconnect

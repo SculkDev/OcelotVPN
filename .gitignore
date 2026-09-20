@@ -1,0 +1,6 @@
+.build/
+.build-verify/
+*.app/
+# Copied from the openconnect build so the C shim can include it directly.
+Sources/COpenConnect/include/openconnect.h
+.DS_Store

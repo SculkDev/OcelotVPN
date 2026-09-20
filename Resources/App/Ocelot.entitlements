@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Not sandboxed: the app registers a privileged launchd daemon and talks
+	     to it over a Mach service, neither of which a sandboxed app may do. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<false/>
+</dict>
+</plist>

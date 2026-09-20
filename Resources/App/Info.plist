@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Ocelot</string>
+	<key>CFBundleDisplayName</key>
+	<string>Ocelot</string>
+	<key>CFBundleExecutable</key>
+	<string>Ocelot</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.openconnect.Ocelot</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>CFBundleVersion</key>
+	<string>__BUILD__</string>
+	<key>CFBundleIconFile</key>
+	<string>Ocelot</string>
+	<!-- Replaced at bundle time with the highest minimum among the binaries
+	     actually shipped; see Scripts/effective-min-macos.sh. -->
+	<key>LSMinimumSystemVersion</key>
+	<string>__MIN_MACOS__</string>
+	<!-- Menu bar app: no Dock icon until the window is opened. -->
+	<key>LSUIElement</key>
+	<true/>
+	<!-- Where the app looks for a newer version; see `make dist`. -->
+	<key>OcelotUpdateFeedURL</key>
+	<string>__UPDATE_FEED_URL__</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Ocelot is a front end for OpenConnect (LGPL 2.1).</string>
+	<key>NSSupportsAutomaticTermination</key>
+	<false/>
+	<key>NSSupportsSuddenTermination</key>
+	<false/>
+</dict>
+</plist>
