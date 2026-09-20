@@ -24,18 +24,36 @@ without the submodule.
 
 - **Environment `release`** — Settings → Environments → New. Add a required
   reviewer. Only the release workflow uses it, and only tags can start it.
-- **Secrets** (on the `release` environment, not repository-wide):
+- **Secrets** — set these on the `release` environment, not repository-wide, so
+  only the gated release job can read them.
 
-  | Secret | How to produce it |
+  `Scripts/prepare-secrets.sh` prepares the two encoded ones. It copies each
+  value to the clipboard and never prints it, writes it to shell history, or
+  leaves it on disk:
+
+  ```sh
+  ./Scripts/prepare-secrets.sh check                                  # what is set up
+  ./Scripts/prepare-secrets.sh identity                               # DEVELOPER_ID_P12_BASE64
+  ./Scripts/prepare-secrets.sh notary-key ~/Downloads/AuthKey_XXX.p8  # NOTARY_KEY_P8_BASE64
+  ```
+
+  | Secret | Where it comes from |
   | --- | --- |
-  | `DEVELOPER_ID_P12_BASE64` | Export the Developer ID Application identity from Keychain Access as `.p12`, then `base64 -i identity.p12 \| pbcopy` |
-  | `DEVELOPER_ID_P12_PASSWORD` | The password chosen during that export |
-  | `NOTARY_KEY_P8_BASE64` | App Store Connect → Users and Access → Integrations → Keys. `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
-  | `NOTARY_KEY_ID` | The key's ID, shown next to it |
-  | `NOTARY_ISSUER_ID` | The issuer UUID on the same page |
+  | `DEVELOPER_ID_P12_BASE64` | `prepare-secrets.sh identity` — macOS will ask permission to export the private key |
+  | `DEVELOPER_ID_P12_PASSWORD` | The password you choose during that export |
+  | `NOTARY_KEY_P8_BASE64` | `prepare-secrets.sh notary-key <file>` |
+  | `NOTARY_KEY_ID` | The `XXXX` in `AuthKey_XXXX.p8` |
+  | `NOTARY_ISSUER_ID` | The issuer UUID above the key list in App Store Connect |
 
-  An App Store Connect key is used rather than an Apple ID password: it is
-  scoped, revocable, and does not unlock an Apple account.
+### Getting the notarisation key
+
+App Store Connect → **Users and Access** → **Integrations** → **Keys** →
+**Team Keys** → generate a key with the **Developer** role.
+
+Two things worth knowing: an *Individual* key cannot notarise — it must be a
+Team key — and Apple lets you download the `.p8` exactly once. An API key is
+used rather than an Apple ID and app-specific password because it is scoped to
+one purpose, can be revoked on its own, and does not unlock an Apple account.
 
 ## Cutting a release
 
