@@ -25,7 +25,16 @@ describe() {
 		libp11-kit*)     echo "p11-kit|BSD 3-Clause|https://p11-glue.github.io/p11-glue/p11-kit.html" ;;
 		libxml2*)        echo "libxml2|MIT|https://gitlab.gnome.org/GNOME/libxml2" ;;
 		libintl*)        echo "GNU gettext runtime|LGPL v2.1 or later|https://www.gnu.org/software/gettext/" ;;
-		libz*)           echo "zlib|zlib licence|https://zlib.net/" ;;
+		libz.*|libz.[0-9]*) echo "zlib|zlib licence|https://zlib.net/" ;;
+		# Compression and text libraries that libxml2 may be built against.
+		# Which of these appear depends on how Homebrew built libxml2 on the
+		# machine doing the build, so they are all recorded here rather than
+		# discovered one failed release at a time.
+		liblz4*)         echo "LZ4|BSD 2-Clause (the library; the CLI is GPL v2)|https://lz4.org/" ;;
+		libzstd*)        echo "Zstandard|BSD 3-Clause or GPL v2|https://facebook.github.io/zstd/" ;;
+		libbrotli*)      echo "Brotli|MIT|https://github.com/google/brotli" ;;
+		libiconv*)       echo "GNU libiconv|LGPL v2.1 or later|https://www.gnu.org/software/libiconv/" ;;
+		libicu*)         echo "ICU|Unicode licence|https://icu.unicode.org/" ;;
 		*)               echo "UNKNOWN|UNKNOWN|-" ;;
 	esac
 }
@@ -60,6 +69,9 @@ HEADER
 		IFS='|' read -r project licence home <<<"$(describe "$name")"
 		if [ "$project" = "UNKNOWN" ]; then
 			printf 'error: no licence recorded for %s\n' "$name" >&2
+			printf '       Shipping a library without its licence is a compliance\n' >&2
+			printf '       failure, so this build stops. Add a case for it to\n' >&2
+			printf '       describe() in Scripts/make-licenses.sh.\n' >&2
 			unknown=1
 			continue
 		fi
