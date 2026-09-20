@@ -17,6 +17,9 @@ final class UpdateChecker: ObservableObject {
         case checking
         case upToDate
         case available(Release)
+        /// Nothing has been published yet. Not an error: it is the normal state
+        /// of a build made before its own release exists.
+        case noReleasesYet
         case failed(String)
     }
 
@@ -53,7 +56,15 @@ final class UpdateChecker: ObservableObject {
             request.cachePolicy = .reloadIgnoringLocalCacheData
             request.timeoutInterval = 15
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 404 {
+                // No release carries a manifest yet — expected before the first
+                // one is published, and not worth alarming anybody about.
+                lastChecked = Date()
+                state = .noReleasesYet
+                return
+            }
+            guard status == 200 else {
                 throw URLError(.badServerResponse)
             }
             let release = try JSONDecoder().decode(UpdateManifest.self, from: data)

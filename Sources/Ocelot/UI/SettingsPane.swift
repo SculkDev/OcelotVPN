@@ -78,6 +78,10 @@ struct SettingsPane: View {
                         Text("Ocelot is up to date.")
                             .font(.ocelotBody)
                             .foregroundStyle(Palette.inkSoft)
+                    case .noReleasesYet:
+                        Text("No releases have been published yet.")
+                            .font(.ocelotBody)
+                            .foregroundStyle(Palette.inkFaint)
                     case .checking:
                         Text("Checking…").font(.ocelotBody)
                             .foregroundStyle(Palette.inkFaint)
