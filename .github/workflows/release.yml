@@ -73,7 +73,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           make release \
             VERSION="$VERSION" \
-            UPDATE_FEED_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/updates.json" \
+            UPDATE_FEED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/updates.json" \
             DOWNLOAD_BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" \
             NOTARY_ARGS="--key $RUNNER_TEMP/notary.p8 --key-id $NOTARY_KEY_ID --issuer $NOTARY_ISSUER_ID"
 

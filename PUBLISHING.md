@@ -90,10 +90,20 @@ The workflow builds, signs with a secure timestamp, notarises, staples, and
 attaches the disk image, `SHA256SUMS`, `THIRD-PARTY-NOTICES.txt` and
 `updates.json` to the GitHub release.
 
-Afterwards, commit the new `updates.json` to `main` — that is the file installed
-copies poll, and the workflow points them at
-`raw.githubusercontent.com/<owner>/<repo>/main/updates.json`. Serving it from
-your own site instead only means changing `UPDATE_FEED_URL`.
+Nothing to do afterwards. Installed copies poll
+
+```
+https://github.com/mraliscoder/OcelotVPN/releases/latest/download/updates.json
+```
+
+and GitHub redirects that to whichever release is currently marked latest, so
+the manifest publishes itself. Two consequences worth knowing: a release marked
+**pre-release** is skipped by `/releases/latest`, which is a convenient way to
+ship a build without offering it to everyone; and if you delete the newest
+release, clients fall back to the one before it.
+
+Serving the manifest from your own site instead is only a change of
+`UPDATE_FEED_URL`.
 
 ## Why the workflows are split
 

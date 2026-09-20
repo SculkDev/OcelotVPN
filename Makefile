@@ -24,7 +24,9 @@ VERSION     := 1.0.0
 SOURCE_URL  ?= https://github.com/mraliscoder/OcelotVPN
 # Published manifest the app polls for new versions. Override per deployment:
 #   make dist UPDATE_FEED_URL=https://ocelot.example.com/updates.json
-UPDATE_FEED_URL ?= 
+# GitHub redirects this to the newest non-prerelease release's asset, so the
+# manifest publishes itself with each release — nothing to commit afterwards.
+UPDATE_FEED_URL ?= https://github.com/mraliscoder/OcelotVPN/releases/latest/download/updates.json
 BUILD       := $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
 
 # Where the openconnect source lives. In this checkout it is the parent

@@ -186,3 +186,63 @@ final class VersionNumberTests: XCTestCase {
         XCTAssertEqual(sorted, ["1.2.0", "1.9.0", "1.10.0", "2.0.0"])
     }
 }
+
+/// The update manifest is written by `make dist` and read by the app. If the
+/// two drift apart nothing breaks loudly — updates just stop being offered, and
+/// nobody finds out until they wonder why users are on old builds.
+final class UpdateManifestTests: XCTestCase {
+    /// Byte-for-byte the shape `make dist` emits.
+    private let generated = """
+    {
+      "version": "1.0.0",
+      "build": "70d1e79d",
+      "minimumSystemVersion": "26.0",
+      "url": "https://github.com/mraliscoder/OcelotVPN/releases/download/v1.0.0/Ocelot-1.0.0.dmg",
+      "sha256": "e3244cdac39a2a0c9f93de3f44f05fa49d4c981c4ce0bf1893619bbbe31019d2",
+      "notes": "https://github.com/mraliscoder/OcelotVPN/releases/tag/v1.0.0"
+    }
+    """
+
+    func testDecodesWhatTheBuildGenerates() throws {
+        let manifest = try JSONDecoder().decode(UpdateManifest.self,
+                                                from: Data(generated.utf8))
+        XCTAssertEqual(manifest.version, "1.0.0")
+        XCTAssertTrue(manifest.url.hasSuffix("Ocelot-1.0.0.dmg"))
+        XCTAssertEqual(manifest.minimumSystemVersion, "26.0")
+        XCTAssertEqual(manifest.sha256?.count, 64)
+    }
+
+    func testOffersOnlyNewerVersions() throws {
+        let manifest = try JSONDecoder().decode(UpdateManifest.self,
+                                                from: Data(generated.utf8))
+        XCTAssertTrue(manifest.isNewer(than: "0.9.0"))
+        XCTAssertFalse(manifest.isNewer(than: "1.0.0"))
+        XCTAssertFalse(manifest.isNewer(than: "1.0.1"))
+    }
+
+    /// Offering a download that refuses to launch is worse than saying nothing.
+    func testRespectsTheMinimumSystemVersion() throws {
+        let manifest = try JSONDecoder().decode(UpdateManifest.self,
+                                                from: Data(generated.utf8))
+        XCTAssertTrue(manifest.canRunOn(
+            OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)))
+        XCTAssertTrue(manifest.canRunOn(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 1, patchVersion: 0)))
+        XCTAssertFalse(manifest.canRunOn(
+            OperatingSystemVersion(majorVersion: 15, minorVersion: 6, patchVersion: 0)))
+    }
+
+    func testAManifestWithoutAMinimumIsAlwaysOffered() {
+        let manifest = UpdateManifest(version: "2.0.0", url: "https://example.com/x.dmg")
+        XCTAssertTrue(manifest.canRunOn(
+            OperatingSystemVersion(majorVersion: 13, minorVersion: 0, patchVersion: 0)))
+    }
+
+    func testOptionalFieldsMayBeAbsent() throws {
+        let minimal = #"{"version":"1.2.3","url":"https://example.com/a.dmg"}"#
+        let manifest = try JSONDecoder().decode(UpdateManifest.self,
+                                                from: Data(minimal.utf8))
+        XCTAssertNil(manifest.sha256)
+        XCTAssertNil(manifest.minimumSystemVersion)
+    }
+}

@@ -10,13 +10,7 @@ import OcelotKit
 /// GitHub release asset — the app does not care which.
 @MainActor
 final class UpdateChecker: ObservableObject {
-    struct Release: Codable, Equatable {
-        var version: String
-        var url: String
-        var notes: String?
-        var published: String?
-        var minimumSystemVersion: String?
-    }
+    typealias Release = UpdateManifest
 
     enum State: Equatable {
         case idle
@@ -62,11 +56,19 @@ final class UpdateChecker: ObservableObject {
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 throw URLError(.badServerResponse)
             }
-            let release = try JSONDecoder().decode(Release.self, from: data)
+            let release = try JSONDecoder().decode(UpdateManifest.self, from: data)
             lastChecked = Date()
-            state = VersionNumber.isNewer(release.version, than: currentVersion)
-                ? .available(release)
-                : .upToDate
+
+            let system = ProcessInfo.processInfo.operatingSystemVersion
+            if release.isNewer(than: currentVersion), release.canRunOn(system) {
+                state = .available(release)
+            } else if release.isNewer(than: currentVersion) {
+                // Offering a download that cannot launch is worse than silence.
+                state = .failed("Ocelot \(release.version) needs macOS "
+                              + "\(release.minimumSystemVersion ?? "newer") or later.")
+            } else {
+                state = .upToDate
+            }
         } catch {
             state = .failed(error.localizedDescription)
         }
