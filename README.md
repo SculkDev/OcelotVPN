@@ -218,6 +218,19 @@ alongside the third-party notices, submits it, staples the ticket so Gatekeeper
 works offline, and then runs the same checks a user's Mac will run
 (`spctl --context context:primary-signature` and `stapler validate`).
 
+The disk image is styled: generated background artwork, a window that opens at
+a fixed size, and the two icons already positioned with an arrow between them.
+That layout lives in the volume's `.DS_Store`, written by `dmgbuild` rather than
+by Finder — Finder is the traditional route, but on recent macOS it frequently
+writes nothing when driven by AppleScript, and it is unreachable from a CI
+runner with no login session, so it cannot produce a release at all. `dmgbuild`
+is installed into `.build/dmgvenv` on first use and needs neither.
+
+`Scripts/make-dmg-background.swift` draws the background at 1x and 2x and
+combines them into a multi-resolution TIFF; the icon positions live in both that
+script and `Resources/dmg/settings.py`, and have to agree or the arrow points at
+nothing.
+
 `make dist` stages everything that gets uploaded into `.build/dist/`: the disk
 image, the licence notices, `SHA256SUMS`, and `updates.json` — a small manifest
 the app polls once a day to tell the user a newer version exists. It never

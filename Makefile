@@ -281,37 +281,16 @@ distclean: clean
 NOTARY_PROFILE ?= ocelot
 NOTARY_ARGS    ?= --keychain-profile '$(NOTARY_PROFILE)'
 DMG            := $(BUILD_DIR)/$(APP_NAME)-$(VERSION).dmg
-DMG_STAGE      := $(BUILD_DIR)/dmg-stage
+DMG_VENV       := $(BUILD_DIR)/dmgvenv
 
 $(DMG): app
 	@printf '\033[1m==> building disk image\033[0m\n'
-	@rm -rf $(DMG_STAGE) $(DMG)
-	@mkdir -p $(DMG_STAGE)
-	@cp -R $(APP) $(DMG_STAGE)/
-	@ln -s /Applications $(DMG_STAGE)/Applications
-	@cp $(CONTENTS)/Resources/THIRD-PARTY-NOTICES.txt $(DMG_STAGE)/
-	@hdiutil create -quiet -volname "$(APP_NAME)" -srcfolder $(DMG_STAGE) \
-		-ov -format UDZO $(DMG)
-	@rm -rf $(DMG_STAGE)
+	@set -o pipefail; \
+	 Scripts/make-dmg.sh $(APP) $(DMG) '$(APP_NAME)' '$(DMG_VENV)' | sed 's/^/    /'
 	@codesign --force $(TIMESTAMP) --sign '$(SIGN_ID)' $(DMG)
-	@printf '    %s\n' "$(DMG)"
 
 dmg: $(DMG)
 
-# Seconds, and catches most of what the notary service rejects.
-preflight: app
-	@Scripts/preflight.sh $(APP)
-
-# Run once. notarytool asks for an App Store Connect key or an Apple ID with an
-# app-specific password, and stores it in the login keychain.
-notary-setup:
-	@printf '\033[1m==> storing notarisation credentials as "%s"\033[0m\n' '$(NOTARY_PROFILE)'
-	@printf '    Team ID: %s\n\n' '$(TEAM_ID)'
-	@xcrun notarytool store-credentials '$(NOTARY_PROFILE)' --team-id '$(TEAM_ID)'
-
-# Credentials are checked before anything is built: a 401 after a full build and
-# a disk image is several wasted minutes, and the message Apple returns does not
-# say which of the three values is wrong.
 notary-check:
 	@printf '\033[1m==> checking notarisation credentials\033[0m\n'
 	@case '$(NOTARY_ARGS)' in \
