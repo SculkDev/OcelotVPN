@@ -19,7 +19,7 @@ SHELL := /bin/bash
 APP_NAME    := Ocelot
 BUNDLE_ID   := org.openconnect.Ocelot
 HELPER_ID   := $(BUNDLE_ID).Helper
-VERSION     := 1.0.0
+VERSION     := 1.0.1
 # Where the corresponding source can be obtained, as the LGPL requires.
 SOURCE_URL  ?= https://github.com/mraliscoder/OcelotVPN
 # Published manifest the app polls for new versions. Override per deployment:
