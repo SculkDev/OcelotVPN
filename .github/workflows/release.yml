@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos, self-hosted
+    runs-on: [macos, self-hosted]
     timeout-minutes: 60
     environment: release
 
