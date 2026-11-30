@@ -60,54 +60,71 @@ struct ConnectionPane: View {
 
     private var hero: some View {
         Card(padding: 16) {
-            HStack(alignment: .center, spacing: 16) {
-                Mascot(mood: Mascot.Mood(stage: model.stage,
-                                         awaitingPrompt: model.pendingPrompt != nil),
-                       size: 104)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(heroTitle)
-                        .font(.ocelot(22, .bold))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-
-                    HStack(spacing: 6) {
-                        PulseDot(color: model.stage.tint, active: model.stage.isBusy)
-                        Text(model.stageDetail ?? model.stage.label)
-                            .font(.ocelotBody)
-                            .foregroundStyle(Palette.inkSoft)
-                    }
-
-                    if model.isConnected {
-                        HStack(spacing: 6) {
-                            Pill(text: Fmt.duration(model.uptime),
-                                 color: Palette.mint, icon: "clock.fill")
-                            if let transport = model.info.transport {
-                                Pill(text: transport, color: Palette.mint, icon: "bolt.fill")
-                            }
-                            if let ip = model.info.ipv4 {
-                                Pill(text: ip, color: Palette.inkSoft)
-                            }
-                        }
-                    } else if let profile = model.selectedProfile, profile.isUsable {
-                        Text(profile.server)
-                            .font(.ocelotLabel)
-                            .foregroundStyle(Palette.inkFaint)
-                    }
-
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    heroIdentity
                     Spacer(minLength: 0)
+                    heroAction
+                }
+
+                VStack(alignment: .leading, spacing: 16) {
+                    heroIdentity
+                    heroAction
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    private var heroIdentity: some View {
+        HStack(alignment: .center, spacing: 16) {
+            Mascot(mood: Mascot.Mood(stage: model.stage,
+                                     awaitingPrompt: model.pendingPrompt != nil),
+                   size: 104)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(heroTitle)
+                    .font(.ocelot(22, .bold))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
+
+                HStack(spacing: 6) {
+                    PulseDot(color: model.stage.tint, active: model.stage.isBusy)
+                    Text(model.stageDetail ?? model.stage.label)
+                        .font(.ocelotBody)
+                        .foregroundStyle(Palette.inkSoft)
+                }
+
+                if model.isConnected {
+                    HStack(spacing: 6) {
+                        Pill(text: Fmt.duration(model.uptime),
+                             color: Palette.mint, icon: "clock.fill")
+                        if let transport = model.info.transport {
+                            Pill(text: transport, color: Palette.mint, icon: "bolt.fill")
+                        }
+                        if let ip = model.info.ipv4 {
+                            Pill(text: ip, color: Palette.inkSoft)
+                        }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                } else if let profile = model.selectedProfile, profile.isUsable {
+                    Text(profile.server)
+                        .font(.ocelotLabel)
+                        .foregroundStyle(Palette.inkFaint)
                 }
 
                 Spacer(minLength: 0)
+            }
+        }
+    }
 
-                VStack(spacing: 8) {
-                    connectButton.frame(width: 172)
-                    if model.isConnected, let profile = model.activeProfile {
-                        Text("via \(profile.proto.shortName)")
-                            .font(.ocelotCaption)
-                            .foregroundStyle(Palette.inkFaint)
-                    }
-                }
+    private var heroAction: some View {
+        VStack(spacing: 8) {
+            connectButton.frame(width: 172)
+            if model.isConnected, let profile = model.activeProfile {
+                Text("via \(profile.proto.shortName)")
+                    .font(.ocelotCaption)
+                    .foregroundStyle(Palette.inkFaint)
             }
         }
     }
