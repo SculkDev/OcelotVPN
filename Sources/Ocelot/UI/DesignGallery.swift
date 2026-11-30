@@ -206,7 +206,21 @@ enum WindowCapture {
                 model.requestedTab = .connection
                 model.previewConnected(profileID: model.profiles[0].id)
             }),
+            ("window-connected-narrow", {
+                NSApp.windows.first(where: { $0.title == "Ocelot" })?
+                    .setContentSize(NSSize(width: 700, height: 660))
+            }),
+            ("window-connected-medium", {
+                NSApp.windows.first(where: { $0.title == "Ocelot" })?
+                    .setContentSize(NSSize(width: 780, height: 660))
+            }),
+            ("window-connected-wide", {
+                NSApp.windows.first(where: { $0.title == "Ocelot" })?
+                    .setContentSize(NSSize(width: 1000, height: 660))
+            }),
             ("window-log", {
+                NSApp.windows.first(where: { $0.title == "Ocelot" })?
+                    .setContentSize(NSSize(width: 860, height: 660))
                 model.requestedTab = .log
                 model.previewLogs()
             }),

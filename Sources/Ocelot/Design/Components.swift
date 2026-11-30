@@ -61,6 +61,7 @@ struct Pill: View {
             }
             Text(text)
                 .font(.ocelotCaption)
+                .lineLimit(1)
         }
         .foregroundStyle(color)
         .padding(.horizontal, 7)
@@ -68,6 +69,7 @@ struct Pill: View {
         .background {
             Capsule().fill(background ?? color.opacity(0.14))
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
