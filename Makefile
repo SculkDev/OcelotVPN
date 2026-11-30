@@ -112,9 +112,10 @@ $(OC_BUILD)/Makefile:
 		printf '       run: git submodule update --init --recursive\n'; \
 		exit 1; \
 	fi
-	@if [ ! -x $(OC_SRC)/configure ]; then \
-		(cd $(OC_SRC) && PATH="$(GETTEXT_BIN):$$PATH" ./autogen.sh); \
-	fi
+	@# A reused runner can retain configure while its auxiliary scripts are
+	@# missing or point to a removed Homebrew version. Regenerate the complete
+	@# Autotools setup whenever we need to configure a build directory.
+	@(cd $(OC_SRC) && PATH="$(GETTEXT_BIN):$$PATH" ./autogen.sh)
 	@cd $(OC_BUILD) && PATH="$(GETTEXT_BIN):$$PATH" PKG_CONFIG_PATH="$(PKG_PATH)" \
 		$(OC_SRC)/configure --prefix="$$PWD/../oc-root" \
 			--with-vpnc-script=/opt/etc/vpnc-script --disable-nls
